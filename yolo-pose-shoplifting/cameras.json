@@ -1,0 +1,17 @@
+{
+  "cameras": [
+    {
+      "id": "camera_1",
+      "name": "Test Video",
+      "location": "Demo",
+      "rtsp_url": "recordings/vid.mp4",
+      "enabled": true
+    }
+  ],
+  "settings": {
+    "frame_skip": 3,
+    "confidence_threshold": 0.55,
+    "recording_duration": 5,
+    "max_cameras": 10
+  }
+} 

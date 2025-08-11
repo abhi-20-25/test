@@ -1,0 +1,28 @@
+# Core computer vision and ML libraries with CUDA support
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+cvzone>=1.6.0
+
+# PyTorch with CUDA support
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Data processing and analysis
+pandas>=1.5.0
+numpy>=1.24.0
+
+# HTTP requests and API communication
+requests>=2.28.0
+
+# Environment variable management
+python-dotenv>=1.0.0
+
+# Data visualization and plotting
+matplotlib>=3.6.0
+
+# Additional utilities
+Pillow>=9.0.0
+
+# CUDA toolkit (if not already installed)
+# Note: Install CUDA toolkit separately from NVIDIA website
+# For Ubuntu: sudo apt-get install nvidia-cuda-toolkit

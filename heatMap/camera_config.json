@@ -1,0 +1,28 @@
+{
+    "cameras": [
+        {
+            "name": "Main Entrance",
+            "rtsp_url": "rtsp://admin:password@192.168.1.100:554/stream1",
+            "fallback_video": "heat.mp4",
+            "enabled": true
+        },
+        {
+            "name": "Parking Lot",
+            "rtsp_url": "rtsp://admin:password@192.168.1.101:554/stream1",
+            "fallback_video": "fall5.mp4",
+            "enabled": true
+        },
+        {
+            "name": "Office Area",
+            "rtsp_url": "rtsp://admin:password@192.168.1.102:554/stream1",
+            "fallback_video": "heat.mp4",
+            "enabled": false
+        }
+    ],
+    "settings": {
+        "telegram_daily_time": "20:00",
+        "heatmap_quality": "high",
+        "processing_interval": 2,
+        "max_dimension": 640
+    }
+}

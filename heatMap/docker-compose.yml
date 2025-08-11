@@ -1,0 +1,74 @@
+services:
+  heatmap-detection:
+    build: .
+    container_name: heatmap-detection
+    restart: unless-stopped
+    
+    # GPU support
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    
+    # Volume mounts
+    volumes:
+      # Configuration
+      - ./camera_config.json:/app/camera_config.json:ro
+      - ./config:/app/config:rw
+      
+      # Video files
+      - ./videos:/app/videos:ro
+      
+      # Outputs
+      - ./heatmap_outputs:/app/heatmap_outputs:rw
+      
+      # Logs
+      - ./logs:/app/logs:rw
+      
+      # YOLO models (optional - will download if not present)
+      - ./models:/app/models:rw
+    
+    # Environment variables
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TZ=UTC
+      - CUDA_VISIBLE_DEVICES=0
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    
+    # Network settings
+    network_mode: host
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import torch; print('CUDA available:', torch.cuda.is_available())"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Resource limits
+    mem_limit: 4g
+    cpus: 2.0
+    
+    # Security
+    security_opt:
+      - no-new-privileges:true
+    
+    # Capabilities
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID

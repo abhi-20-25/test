@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: people_counter
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: yourpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  people-counter:
+    build: .
+    depends_on:
+      - postgres
+    environment:
+      - RTSP_URLS=${RTSP_URLS}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=people_counter
+      - DB_USER=postgres
+      - DB_PASSWORD=yourpassword
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - REPORT_HOUR=${REPORT_HOUR:-20}
+    volumes:
+      - ./yolo12n.pt:/app/yolo12n.pt
+    restart: unless-stopped
+
+volumes:
+  postgres_data: 

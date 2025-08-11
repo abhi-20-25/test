@@ -1,0 +1,19 @@
+# RTSP Camera URLs (comma-separated)
+RTSP_URLS=rtsp://user:pass@192.168.1.100:554/stream,rtsp://user:pass@192.168.1.101:554/stream
+
+# Video Files (comma-separated paths)
+VIDEO_FILES=../video/we.mp4,../video/another_video.mp4
+
+# Database Configuration
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=people_counter
+DB_USER=postgres
+DB_PASSWORD=yourpassword
+
+# Telegram Bot Configuration
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+TELEGRAM_CHAT_ID=your_chat_id_here
+
+# Rush Hour Report Time (24-hour format, default: 20 for 8 PM)
+REPORT_HOUR=20 

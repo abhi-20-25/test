@@ -1,0 +1,50 @@
+# DIY Latest - YOLO Computer Vision Projects Requirements
+
+# Core ML and Computer Vision
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# PyTorch (CUDA version - install with: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118)
+torch>=2.0.0
+torchvision>=0.15.0
+torchaudio>=2.0.0
+
+# Computer Vision Utilities
+cvzone>=1.6.0
+mediapipe>=0.10.0
+
+# Network and HTTP
+requests>=2.31.0
+urllib3>=2.0.0
+websockets>=11.0.0
+
+# Threading and Concurrency
+concurrent-futures>=3.1.1
+
+# Data Processing
+pandas>=2.0.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Logging and Utilities
+python-dateutil>=2.8.0
+psutil>=5.9.0
+
+# Web Framework (for some projects)
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# Database (for some projects)
+sqlite3  # Built-in with Python
+
+# Optional: For better performance
+# tensorrt>=8.6.0  # NVIDIA TensorRT for GPU optimization
+# onnx>=1.14.0     # ONNX format support
+# onnxruntime-gpu>=1.15.0  # ONNX Runtime with GPU support
+
+# Development and Testing
+pytest>=7.4.0
+black>=23.0.0
+flake8>=6.0.0

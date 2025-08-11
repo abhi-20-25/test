@@ -1,0 +1,41 @@
+{
+    "model_path": "best.pt",
+    "save_dir": "detections",
+    "telegram": {
+        "bot_token": "7843300957:AAGVv866cPiDPVD0Wrk_wwEEHDSD64Pgaqs",
+        "chat_id": "-4835836048",
+        "enabled": true
+    },
+    "nvidia_cuda": {
+        "enabled": true,
+        "device": 0,
+        "memory_fraction": 0.8
+    },
+    "detection": {
+        "confidence_threshold": 0.3,
+        "frame_skip": 1,
+        "immediate_notification": true,
+        "followup_delay": 3,
+        "notification_limit": 2,
+        "ignore_duration": 15
+    },
+    "cameras": [
+        {
+            "name": "QPOS Camera 1",
+            "rtsp_url": "rtsp://admin:admin123@192.168.1.100:554/stream1",
+            "enabled": false
+        },
+        {
+            "name": "QPOS Camera 2",
+            "rtsp_url": "rtsp://admin:admin123@192.168.1.101:554/stream1",
+            "enabled": false
+        },
+        {
+            "name": "QPOS Camera 3",
+            "rtsp_url": "rtsp://admin:admin123@192.168.1.102:554/stream1",
+            "enabled": false
+        }
+    ],
+    "fallback_video": "issue.mp4",
+    "display": true
+}

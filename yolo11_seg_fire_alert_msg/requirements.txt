@@ -1,0 +1,30 @@
+# YOLO11 Fire Detection System Requirements
+
+# Core ML and Computer Vision
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# PyTorch (CUDA version - install with: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118)
+torch>=2.0.0
+torchvision>=0.15.0
+torchaudio>=2.0.0
+
+# Computer Vision Utilities
+cvzone>=1.6.0
+Pillow>=10.0.0
+
+# Network and HTTP
+requests>=2.31.0
+urllib3>=2.0.0
+
+# Threading and Concurrency
+concurrent-futures>=3.1.1
+
+# Logging and Utilities
+python-dateutil>=2.8.0
+
+# Optional: For better performance
+# tensorrt>=8.6.0  # NVIDIA TensorRT for GPU optimization
+# onnx>=1.14.0     # ONNX format support
+# onnxruntime-gpu>=1.15.0  # ONNX Runtime with GPU support

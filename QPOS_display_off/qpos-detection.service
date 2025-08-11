@@ -1,0 +1,28 @@
+[Unit]
+Description=QPOS Display Off Detection System
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/Sakshi_1/DIY/QPOS_display_off
+ExecStart=/usr/bin/python3 /home/YOUR_USERNAME/Sakshi_1/DIY/QPOS_display_off/qpos_detection.py --cuda
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Environment variables
+Environment=PYTHONPATH=/home/YOUR_USERNAME/Sakshi_1/DIY/QPOS_display_off
+Environment=DISPLAY=:0
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/home/YOUR_USERNAME/Sakshi_1/DIY/QPOS_display_off
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+opencv-python
+ultralytics
+xgboost
+pandas
+numpy
+cvzone
+psycopg2-binary
+python-telegram-bot
+schedule
+python-dotenv
+torch --index-url https://download.pytorch.org/whl/cu124
+torchvision --index-url https://download.pytorch.org/whl/cu124 

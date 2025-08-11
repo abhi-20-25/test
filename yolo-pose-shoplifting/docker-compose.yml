@@ -1,0 +1,21 @@
+services:
+  # Main Application
+  theftapp_detector:
+    build: .
+    container_name: theftapp_detector
+    runtime: nvidia
+    env_file:
+      - config.env
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - DB_HOST=13.203.174.188
+      - DB_PORT=5432
+      - DB_NAME=sales_purchase_db
+      - DB_USER=postgres
+      - DB_PASSWORD=Tneural01
+    volumes:
+      - ./recordings:/app/recordings
+      - ./logs:/app/logs
+      - ./models:/app/models
+    restart: unless-stopped 
