@@ -1,0 +1,19 @@
+[2025-08-18 10:28:02] 🎯 DIY Latest App Runner Starting...
+[2025-08-18 10:28:02] ============================================================
+[2025-08-18 10:28:02] 🔍 Checking dependencies...
+[2025-08-18 10:28:02] ❌ Missing files:
+[2025-08-18 10:28:02]    - fall_detection: /home/abhijith/diy_latest/person_fall_detection/fall_det.py
+[2025-08-18 10:28:02]    - shoplifting_detection: /home/abhijith/diy_latest/yolo-pose-shoplifting/main.py
+[2025-08-18 10:28:02] ❌ Dependency check failed - aborting
+[2025-08-18 10:28:02] 🛑 Stopping all applications...
+[2025-08-18 10:28:02] ✅ All applications stopped
+[2025-08-18 10:28:02] 📊 Generating session report...
+[2025-08-18 10:28:02] 📄 Report saved: session_report_20250818_102802.json
+[2025-08-18 10:28:02] ============================================================
+[2025-08-18 10:28:02] 📊 SESSION SUMMARY
+[2025-08-18 10:28:02] ============================================================
+[2025-08-18 10:28:02] ⏱️ Total Runtime: 0.0 minutes
+[2025-08-18 10:28:02] 🚀 Apps Started: 0
+[2025-08-18 10:28:02] 📄 Log File: app_runner_log_20250818_102802.txt
+[2025-08-18 10:28:02] 📊 Report File: session_report_20250818_102802.json
+[2025-08-18 10:28:02] ============================================================

@@ -2,12 +2,16 @@
 
 # RTSP Links Configuration
 # Add your RTSP URLs here in the format: 'rtsp://username:password@ip:port/stream'
+# For testing, using video file
 RTSP_LINKS = [
     # Example RTSP links - replace with your actual RTSP URLs
-    'rtsp://admin:password@192.168.1.100:554/stream1',
-    'rtsp://admin:password@192.168.1.101:554/stream1',
-    'rtsp://admin:password@192.168.1.102:554/stream1',
+    # 'rtsp://admin:password@192.168.1.100:554/stream1',
+    # 'rtsp://admin:password@192.168.1.101:554/stream1',
+    # 'rtsp://admin:password@192.168.1.102:554/stream1',
     # Add more RTSP links as needed
+    
+    # For testing - using video file
+    'vid.mp4',
 ]
 
 # Telegram Configuration

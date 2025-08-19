@@ -21,6 +21,19 @@ import torch
 import sys
 import hashlib
 
+def load_env_file(file_path):
+    """Load environment variables from a .env file"""
+    if os.path.exists(file_path):
+        with open(file_path, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    key, value = line.split('=', 1)
+                    os.environ[key] = value
+
+# Load environment variables from config.env
+load_env_file('config.env')
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -678,10 +691,7 @@ class TheftAppDetector:
                                 cv2.rectangle(annotated_frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
                                 cvzone.putTextRect(annotated_frame, "Normal", (int(x1), int(y1) + 50), 1, 1)
 
-                # Remove recording logic since user only needs screenshots
-                # Save frame to recording if theft detected
-                if theft_detected:
-                    self.recording_frames.append(annotated_frame.copy())
+                # Recording logic removed - only screenshots are used
                 
                 # Log progress every 100 frames
                 if frame_count % 100 == 0:
@@ -765,10 +775,7 @@ class TheftAppDetector:
                                 cv2.rectangle(annotated_frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
                                 cvzone.putTextRect(annotated_frame, "Normal", (int(x1), int(y1) + 50), 1, 1)
 
-                # Remove recording logic since user only needs screenshots
-                # Save frame to recording if theft detected
-                if theft_detected:
-                    self.recording_frames.append(annotated_frame.copy())
+                # Recording logic removed - only screenshots are used
                 
                 # Log progress every 100 frames
                 if frame_count % 100 == 0:

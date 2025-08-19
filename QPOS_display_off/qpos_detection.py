@@ -18,6 +18,13 @@ from ultralytics import YOLO
 import cvzone
 from datetime import datetime
 import torch
+import sys
+
+# Add parent directory to path for database import
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Import unified notification service
+from unified_notification_service import get_notification_service
 
 # Configure logging
 logging.basicConfig(
@@ -39,6 +46,14 @@ class QPOSDetectionSystem:
         self.telegram_sent = {}
         self.running = False
         self.threads = []
+        
+        # Initialize unified notification service
+        self.notification_service = None
+        try:
+            self.notification_service = get_notification_service()
+            logger.info("✅ Unified notification service initialized")
+        except Exception as e:
+            logger.warning(f"❌ Notification service initialization failed: {e}")
         
         # Create directories
         os.makedirs(self.config['save_dir'], exist_ok=True)
@@ -226,46 +241,77 @@ class QPOSDetectionSystem:
     
 
     
-    def send_telegram_notification(self, camera_name, frame, timestamp, status="OFF"):
-        """Send Telegram notification with screenshot"""
+    def store_qpos_event_in_database(self, camera_name, event_type, photo_path=None, metadata=None):
+        """Store QPOS event in database for frontend display"""
         try:
-            if not self.config['telegram']['enabled']:
-                return
+            if not self.db:
+                logger.warning("Database not available, skipping event storage")
+                return None
             
-            # Save frame as image
-            img_filename = os.path.join(
-                self.config['save_dir'], 
-                f"qpos_{camera_name}_{timestamp.replace(':', '-').replace(' ', '_')}.jpg"
+            # Store photo first if provided
+            photo_id = None
+            if photo_path and os.path.exists(photo_path):
+                try:
+                    with open(photo_path, 'rb') as f:
+                        photo_data = f.read()
+                    
+                    # Store photo in database
+                    photo_id = self.db.store_telegram_photo(
+                        app_name="qpos_detection",
+                        camera_id=camera_name,
+                        photo_data=photo_data,
+                        caption=f"QPOS {event_type} - {camera_name}",
+                        detection_type=event_type
+                    )
+                    logger.info(f"Photo stored in database with ID: {photo_id}")
+                except Exception as e:
+                    logger.error(f"Failed to store photo in database: {e}")
+            
+            # Store QPOS event
+            event_id = self.db.store_qpos_event(
+                camera_id=camera_name,
+                event_type=event_type,
+                photo_id=photo_id,
+                metadata=metadata
             )
-            cv2.imwrite(img_filename, frame)
             
-            # Prepare message
-            message = f"🚨 QPOS Alert - {camera_name}\n"
-            message += f"Status: Display {status}\n"
-            message += f"Time: {timestamp}\n"
-            message += f"Location: {camera_name}"
+            logger.info(f"QPOS event stored in database with ID: {event_id}")
+            return event_id
             
-            # Send photo
-            url = f"https://api.telegram.org/bot{self.config['telegram']['bot_token']}/sendPhoto"
-            with open(img_filename, 'rb') as photo:
-                data = {
-                    'chat_id': self.config['telegram']['chat_id'],
-                    'caption': message
+        except Exception as e:
+            logger.error(f"Error storing QPOS event in database: {e}")
+            return None
+
+    def send_qpos_notification(self, camera_name, frame, timestamp, status="OFF"):
+        """Send QPOS notification using unified notification service"""
+        try:
+            if self.notification_service:
+                # Create metadata
+                metadata = {
+                    'timestamp': timestamp,
+                    'status': status,
+                    'model_path': self.config['model_path'],
+                    'detection_threshold': self.config['detection']['display_off_threshold']
                 }
-                files = {'photo': photo}
-                response = requests.post(url, data=data, files=files)
-            
-            if response.status_code == 200:
-                logger.info(f"Telegram notification sent for {camera_name}")
+                
+                # Send notification through unified service
+                self.notification_service.send_qpos_event(
+                    camera_id=camera_name,
+                    frame=frame,
+                    event_type=f"display_{status.lower()}",
+                    status=status,
+                    metadata=metadata
+                )
+                
+                # Write to log file
+                log_filename = f"qpos_log_{camera_name}_{datetime.now().strftime('%Y%m%d')}.txt"
+                log_path = os.path.join('logs', log_filename)
+                with open(log_path, 'a') as f:
+                    f.write(f"{timestamp} - {camera_name} - Display {status}\n")
+                
+                logger.info(f"💳 QPOS notification sent for {camera_name} - Display {status}")
             else:
-                logger.error(f"Failed to send Telegram notification: {response.text}")
-            
-            # Send log file
-            log_filename = f"qpos_log_{camera_name}_{datetime.now().strftime('%Y%m%d')}.txt"
-            log_path = os.path.join('logs', log_filename)
-            
-            with open(log_path, 'a') as f:
-                f.write(f"{timestamp} - {camera_name} - Display {status}\n")
+                logger.error("❌ Notification service not available")
             
             # Send log file to Telegram
             url = f"https://api.telegram.org/bot{self.config['telegram']['bot_token']}/sendDocument"
@@ -309,11 +355,20 @@ class QPOSDetectionSystem:
             notification_count = 0  # Track number of notifications sent
             ignore_detections_until = 0  # Time until we stop ignoring detections
             
+            consecutive_failures = 0
+            max_failures = 5
+            
             while self.running:
                 try:
                     ret, frame = cap.read()
                     if not ret:
-                        logger.warning(f"Failed to read frame from {camera_name}, attempting to reconnect...")
+                        consecutive_failures += 1
+                        logger.warning(f"Failed to read frame from {camera_name} ({consecutive_failures}/{max_failures}), attempting to reconnect...")
+                        
+                        if consecutive_failures >= max_failures:
+                            logger.error(f"Too many consecutive failures for {camera_name}, stopping this camera")
+                            break
+                        
                         cap.release()
                         time.sleep(2)
                         cap = cv2.VideoCapture(rtsp_url)
@@ -324,6 +379,8 @@ class QPOSDetectionSystem:
                             continue
                         logger.info(f"Reconnected to {camera_name}")
                         continue
+                    
+                    consecutive_failures = 0  # Reset failure counter on successful read
                     
                     frame_count += 1
                     if frame_count % self.config['detection']['frame_skip'] != 0:
@@ -360,7 +417,7 @@ class QPOSDetectionSystem:
                             # Send immediate notification
                             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                             logger.info(f"Sending IMMEDIATE OFF notification for {camera_name}")
-                            self.send_telegram_notification(camera_name, frame, timestamp, "OFF - IMMEDIATE")
+                            self.send_qpos_notification(camera_name, frame, timestamp, "OFF - IMMEDIATE")
                             last_off_notification_time = current_time
                             notification_count += 1
                         
@@ -371,7 +428,7 @@ class QPOSDetectionSystem:
                             if time_since_last >= 3.0:
                                 timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                                 logger.info(f"Sending FOLLOW-UP OFF notification for {camera_name} - OFF for {off_duration:.2f}s")
-                                self.send_telegram_notification(camera_name, frame, timestamp, "OFF - CONFIRMED")
+                                self.send_qpos_notification(camera_name, frame, timestamp, "OFF - CONFIRMED")
                                 last_off_notification_time = current_time
                                 immediate_notification_sent = True
                                 notification_count += 1
@@ -385,12 +442,21 @@ class QPOSDetectionSystem:
                         
                         screen_was_on = False
                     
-                    # If screen was OFF and now detected again (ON detection - no notification)
+                    # If screen was OFF and now detected again (ON detection - store in database)
                     elif not screen_was_on and screen_detected:
                         screen_was_on = True
                         off_start_time = None
                         immediate_notification_sent = False
-                        logger.info(f"Display back ON for {camera_name} - no notification sent")
+                        logger.info(f"Display back ON for {camera_name}")
+                        
+                        # Store ON event in database for frontend
+                        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        metadata = {
+                            'timestamp': timestamp,
+                            'status': 'ON',
+                            'off_duration': current_time - off_start_time if off_start_time else None
+                        }
+                        self.store_qpos_event_in_database(camera_name, "display_on", None, metadata)
                     
                     # Display frame (optional)
                     if self.config.get('display', False):
@@ -432,13 +498,24 @@ class QPOSDetectionSystem:
             immediate_notification_sent = False  # Track if immediate notification was sent
             notification_count = 0  # Track number of notifications sent
             ignore_detections_until = 0  # Time until we stop ignoring detections
+            consecutive_failures = 0  # Track consecutive frame read failures
+            max_failures = 10  # Maximum consecutive failures before restarting
             
             while self.running:
                 try:
                     ret, frame = cap.read()
                     if not ret:
-                        logger.info("End of video file reached")
-                        break
+                        consecutive_failures += 1
+                        logger.warning(f"Failed to read frame {consecutive_failures}/{max_failures} from video file")
+                        
+                        if consecutive_failures >= max_failures:
+                            logger.info("End of video file reached or too many failures, restarting video")
+                            break
+                        
+                        time.sleep(0.1)  # Short delay before retry
+                        continue
+                    
+                    consecutive_failures = 0  # Reset failure counter on successful read
                     
                     frame_count += 1
                     if frame_count % self.config['detection']['frame_skip'] != 0:
@@ -471,7 +548,7 @@ class QPOSDetectionSystem:
                             # Send immediate notification
                             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                             logger.info(f"Sending IMMEDIATE OFF notification for Video File")
-                            self.send_telegram_notification("Video File", frame, timestamp, "OFF - IMMEDIATE")
+                            self.send_qpos_notification("Video File", frame, timestamp, "OFF - IMMEDIATE")
                             last_off_notification_time = current_time
                             notification_count += 1
                         
@@ -482,7 +559,7 @@ class QPOSDetectionSystem:
                             if time_since_last >= 3.0:
                                 timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                                 logger.info(f"Sending FOLLOW-UP OFF notification for Video File - OFF for {off_duration:.2f}s")
-                                self.send_telegram_notification("Video File", frame, timestamp, "OFF - CONFIRMED")
+                                self.send_qpos_notification("Video File", frame, timestamp, "OFF - CONFIRMED")
                                 last_off_notification_time = current_time
                                 immediate_notification_sent = True
                                 notification_count += 1
@@ -496,12 +573,21 @@ class QPOSDetectionSystem:
                         
                         screen_was_on = False
                     
-                    # If screen was OFF and now detected again (ON detection - no notification)
+                    # If screen was OFF and now detected again (ON detection - store in database)
                     elif not screen_was_on and screen_detected:
                         screen_was_on = True
                         off_start_time = None
                         immediate_notification_sent = False
-                        logger.info("Display back ON for Video File - no notification sent")
+                        logger.info("Display back ON for Video File")
+                        
+                        # Store ON event in database for frontend
+                        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        metadata = {
+                            'timestamp': timestamp,
+                            'status': 'ON',
+                            'off_duration': current_time - off_start_time if off_start_time else None
+                        }
+                        self.store_qpos_event_in_database("Video File", "display_on", None, metadata)
                     
                     if self.config.get('display', False):
                         cv2.imshow("QPOS Video File", frame)
@@ -516,9 +602,20 @@ class QPOSDetectionSystem:
             cap.release()
             if self.config.get('display', False):
                 cv2.destroyWindow("QPOS Video File")
+            
+            # If system is still running, restart the video file
+            if self.running:
+                logger.info("Restarting video file for continuous monitoring...")
+                time.sleep(2)  # Brief pause before restart
+                self.process_video_file(video_path)  # Recursive call to restart
                 
         except Exception as e:
             logger.error(f"Error processing video file: {e}")
+            # If system is still running, try to restart after a delay
+            if self.running:
+                logger.info("Attempting to restart video processing after error...")
+                time.sleep(5)  # Longer pause after error
+                self.process_video_file(video_path)  # Recursive call to restart
     
     def setup_cameras_interactive(self):
         """Interactive camera setup"""

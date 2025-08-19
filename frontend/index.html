@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIY Latest - Database Viewer</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-database"></i> DIY Latest Database Viewer</h1>
+                <p>View and manage screenshots sent to Telegram from all applications</p>
+            </div>
+            <div class="header-stats">
+                <div class="stat-card">
+                    <i class="fas fa-images"></i>
+                    <span id="total-photos">-</span>
+                    <label>Total Photos</label>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-apps"></i>
+                    <span id="total-apps">6</span>
+                    <label>Applications</label>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-clock"></i>
+                    <span id="last-update">-</span>
+                    <label>Last Update</label>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-wifi"></i>
+                    <span id="connection-status">🔴 Offline</span>
+                    <label>Connection</label>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-app="overview">
+                <i class="fas fa-home"></i>
+                <span>Overview</span>
+            </button>
+            <button class="tab-btn" data-app="fire_detection">
+                <i class="fas fa-fire"></i>
+                <span>Fire Detection</span>
+            </button>
+            <button class="tab-btn" data-app="fall_detection">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Fall Detection</span>
+            </button>
+            <button class="tab-btn" data-app="qpos_detection">
+                <i class="fas fa-credit-card"></i>
+                <span>QPOS Control</span>
+            </button>
+            <button class="tab-btn" data-app="heatmap">
+                <i class="fas fa-map"></i>
+                <span>Heat Map</span>
+            </button>
+            <button class="tab-btn" data-app="shoplifting_detection">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Shoplifting</span>
+            </button>
+            <button class="tab-btn" data-app="people_counting">
+                <i class="fas fa-users"></i>
+                <span>People Counting</span>
+            </button>
+        </nav>
+
+        <!-- Search and Filters -->
+        <div class="filters">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="Search photos...">
+            </div>
+            <div class="filter-controls">
+                <select id="days-filter">
+                    <option value="1">Last 24 hours</option>
+                    <option value="7" selected>Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="0">All time</option>
+                </select>
+                <select id="camera-filter">
+                    <option value="">All cameras</option>
+                </select>
+                <button id="refresh-btn" class="btn btn-primary">
+                    <i class="fas fa-sync-alt"></i>
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading data...</p>
+        </div>
+
+        <!-- Content Area -->
+        <main class="content">
+            <!-- Overview Tab -->
+            <div id="overview-tab" class="tab-content active">
+                <div class="overview-grid">
+                    <div class="overview-card">
+                        <h3><i class="fas fa-chart-line"></i> Recent Activity</h3>
+                        <div id="recent-photos" class="recent-photos"></div>
+                    </div>
+                    <div class="overview-card">
+                        <h3><i class="fas fa-chart-pie"></i> App Statistics</h3>
+                        <div id="app-stats" class="app-stats"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Tabs -->
+            <div id="app-tabs" class="tab-content">
+                <div class="app-header">
+                    <h2 id="app-title">Application Photos</h2>
+                    <div class="app-info">
+                        <span id="app-description"></span>
+                        <span id="photo-count"></span>
+                    </div>
+                </div>
+                
+                <div id="photos-grid" class="photos-grid">
+                    <!-- Photos will be loaded here -->
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination">
+                    <button id="prev-page" class="btn btn-secondary" disabled>
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button id="next-page" class="btn btn-secondary" disabled>
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Photo Modal -->
+        <div id="photo-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title">Photo Details</h3>
+                    <button class="close-btn" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="photo-container">
+                        <img id="modal-image" src="" alt="Photo">
+                    </div>
+                    <div class="photo-details">
+                        <div class="detail-item">
+                            <label>Application:</label>
+                            <span id="modal-app"></span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Camera:</label>
+                            <span id="modal-camera"></span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Caption:</label>
+                            <span id="modal-caption"></span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Sent:</label>
+                            <span id="modal-sent"></span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Detection Type:</label>
+                            <span id="modal-type"></span>
+                        </div>
+                        <div class="detail-item">
+                            <label>Confidence:</label>
+                            <span id="modal-confidence"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Modal -->
+        <div id="error-modal" class="modal">
+            <div class="modal-content error-modal">
+                <div class="modal-header">
+                    <h3><i class="fas fa-exclamation-circle"></i> Error</h3>
+                    <button class="close-btn" onclick="closeErrorModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p id="error-message">An error occurred while loading data.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

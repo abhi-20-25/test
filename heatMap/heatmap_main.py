@@ -11,6 +11,13 @@ import torch
 import json
 from pathlib import Path
 
+# Add parent directory to path for unified notification service
+import sys
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Import unified notification service
+from unified_notification_service import get_notification_service
+
 class HeatmapDetector:
     def __init__(self, config_file="camera_config.json"):
         self.config_file = config_file
@@ -26,6 +33,14 @@ class HeatmapDetector:
         
         # Initialize model with CUDA support
         self.initialize_model()
+        
+        # Initialize unified notification service
+        self.notification_service = None
+        try:
+            self.notification_service = get_notification_service()
+            logger.info("✅ Unified notification service initialized")
+        except Exception as e:
+            logger.warning(f"❌ Notification service initialization failed: {e}")
         
         # Create output directories
         self.output_dir = Path("heatmap_outputs")
@@ -245,18 +260,55 @@ class HeatmapDetector:
             # Store for daily report
             self.heatmap_data[camera_name] = str(heatmap_file)
     
-    def send_telegram_heatmap(self, image_path, caption=None):
-        """Send heatmap to Telegram"""
+    def send_heatmap_notification(self, image_path, caption=None, camera_name=None, people_count=None, density_score=None):
+        """Send heatmap notification using unified notification service"""
         try:
-            with open(image_path, 'rb') as photo:
-                data = {'chat_id': self.TELEGRAM_CHAT_ID, 'caption': caption or 'Daily People Heatmap Report'}
-                files = {'photo': photo}
-                resp = requests.post(self.TELEGRAM_PHOTO_URL, data=data, files=files)
-                resp.raise_for_status()
-                print('✅ Heatmap sent to Telegram.')
+            if self.notification_service:
+                # Read image for notification
+                with open(image_path, 'rb') as f:
+                    image_data = f.read()
+                
+                # Create metadata
+                metadata = {
+                    'caption': caption or 'Daily People Heatmap Report',
+                    'image_path': image_path,
+                    'generation_time': datetime.now().isoformat()
+                }
+                
+                # Send notification through unified service
+                self.notification_service.send_heatmap_data(
+                    camera_id=camera_name or 'default_camera',
+                    heatmap_image=image_data,
+                    people_count=people_count,
+                    density_score=density_score,
+                    heatmap_path=image_path,
+                    metadata=metadata
+                )
+                
+                print('✅ Heatmap notification sent via unified service.')
                 return True
+            else:
+                print("❌ Notification service not available")
+                return False
         except Exception as e:
             print(f'❌ Telegram send error: {e}')
+            
+            # Store failed attempt in database if available
+            if self.db and camera_name:
+                try:
+                    result = self.db.store_heatmap_data(
+                        heatmap_path=image_path,
+                        camera_name=camera_name,
+                        metadata={
+                            'caption': caption,
+                            'telegram_success': False,
+                            'error': str(e)
+                        }
+                    )
+                    print(f"✅ Failed heatmap stored in database: {result}")
+                except Exception as db_error:
+                    print(f"❌ Failed to store failed heatmap in database: {db_error}")
+            
             return False
     
     def send_daily_report(self):
@@ -270,7 +322,7 @@ class HeatmapDetector:
         # Send each camera's heatmap
         for camera_name, heatmap_path in self.heatmap_data.items():
             caption = f"Daily Heatmap Report - {camera_name}\nTime: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-            if self.send_telegram_heatmap(heatmap_path, caption):
+            if self.send_heatmap_notification(heatmap_path, caption, camera_name):
                 # Clean up sent files
                 try:
                     os.remove(heatmap_path)

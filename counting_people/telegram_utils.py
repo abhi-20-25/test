@@ -6,11 +6,28 @@ import os
 import io
 import pandas as pd
 
+# Add database integration
+try:
+    from people_counting_db import PeopleCountingDB
+    DB_AVAILABLE = True
+except ImportError:
+    DB_AVAILABLE = False
+    print("Warning: Database integration not available. Install people_counting_db.py")
+
 class TelegramReporter:
     def __init__(self):
         self.bot_token = os.getenv('TELEGRAM_BOT_TOKEN')
         self.chat_id = os.getenv('TELEGRAM_CHAT_ID')
         self.base_url = f'https://api.telegram.org/bot{self.bot_token}'
+        
+        # Initialize database integration
+        self.db = None
+        if DB_AVAILABLE:
+            try:
+                self.db = PeopleCountingDB()
+                print("✅ Database integration initialized")
+            except Exception as e:
+                print(f"❌ Database integration failed: {e}")
     
     def send_message(self, message, parse_mode='HTML'):
         """Send text message to Telegram"""
@@ -44,7 +61,7 @@ class TelegramReporter:
             return False
     
     def send_hourly_report(self, camera_id, in_count, out_count):
-        """Send hourly report for a specific camera"""
+        """Send hourly report for a specific camera and store in database"""
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         message = (
             f"📊 <b>Hourly People Counting Report</b>\n"
@@ -54,7 +71,28 @@ class TelegramReporter:
             f"⬅️ <b>OUT:</b> <code>{out_count}</code>\n"
             f"📈 <b>NET:</b> <code>{in_count - out_count}</code>"
         )
-        return self.send_message(message)
+        
+        # Send message and get response
+        success = self.send_message(message)
+        
+        # Store in database if available
+        if self.db and success:
+            try:
+                result = self.db.store_counting_data(
+                    camera_id=camera_id,
+                    in_count=in_count,
+                    out_count=out_count,
+                    metadata={
+                        'timestamp': timestamp,
+                        'report_type': 'hourly',
+                        'telegram_success': True
+                    }
+                )
+                print(f"✅ Hourly report stored in database: {result}")
+            except Exception as db_error:
+                print(f"❌ Failed to store in database: {db_error}")
+        
+        return success
     
     def generate_rush_hour_chart(self, hourly_data):
         """Generate rush hour analysis chart"""

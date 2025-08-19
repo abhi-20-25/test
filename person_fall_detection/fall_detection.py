@@ -19,6 +19,13 @@ import cvzone
 from datetime import datetime
 import torch
 
+# Add parent directory to path for unified notification service
+import sys
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Import unified notification service
+from unified_notification_service import get_notification_service
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -40,6 +47,14 @@ class FallDetectionSystem:
         self.telegram_sent = {}
         self.running = False
         self.threads = []
+        
+        # Initialize unified notification service
+        self.notification_service = None
+        try:
+            self.notification_service = get_notification_service()
+            logger.info("✅ Unified notification service initialized")
+        except Exception as e:
+            logger.warning(f"❌ Notification service initialization failed: {e}")
         
         # Create directories
         os.makedirs(self.config['save_dir'], exist_ok=True)
@@ -232,44 +247,48 @@ class FallDetectionSystem:
             logger.error(f"Error in fall detection: {e}")
             return False
     
-    def send_telegram_notification(self, camera_name, frame, timestamp):
-        """Send Telegram notification with fall detection alert"""
-        if not self.config['telegram']['enabled']:
-            return
-        
+    def send_fall_detection_notification(self, camera_name, frame, timestamp, confidence_score=None):
+        """Send fall detection notification using unified notification service"""
         try:
-            # Save screenshot
-            img_filename = os.path.join(
-                self.config['save_dir'], 
-                f"fall_{camera_name}_{timestamp.replace(':', '-')}.jpg"
-            )
-            cv2.imwrite(img_filename, frame)
-            
-            # Send message
-            message = f"🚨 EMERGENCY: Person fall detected!\n📹 Camera: {camera_name}\n⏰ Time: {timestamp}"
-            
-            requests.post(
-                f"https://api.telegram.org/bot{self.config['telegram']['bot_token']}/sendMessage",
-                data={
-                    'chat_id': self.config['telegram']['chat_id'],
-                    'text': message
-                },
-                timeout=10
-            )
-            
-            # Send photo
-            with open(img_filename, 'rb') as photo:
-                requests.post(
-                    f"https://api.telegram.org/bot{self.config['telegram']['bot_token']}/sendPhoto",
-                    data={'chat_id': self.config['telegram']['chat_id']},
-                    files={'photo': photo},
-                    timeout=10
+            if self.notification_service:
+                # Create metadata
+                metadata = {
+                    'timestamp': timestamp,
+                    'detection_threshold': self.config['detection']['fall_threshold'],
+                    'confidence_threshold': self.config['detection']['confidence_threshold'],
+                    'model_path': self.config['model_path']
+                }
+                
+                # Send notification through unified service
+                self.notification_service.send_fall_detection(
+                    camera_id=camera_name,
+                    frame=frame,
+                    confidence_score=confidence_score,
+                    fall_type='general',
+                    metadata=metadata
                 )
-            
-            logger.info(f"Telegram notification sent for {camera_name}")
-            
+                
+                logger.info(f"🚨 Fall detection notification sent for {camera_name}")
+            else:
+                logger.error("❌ Notification service not available")
         except Exception as e:
-            logger.error(f"Error sending Telegram notification: {e}")
+            logger.error(f"❌ Failed to send fall detection notification: {e}")
+            
+            # Store failed attempt in database if available
+            if self.db:
+                try:
+                    result = self.db.store_fall_alert(
+                        frame=frame,
+                        camera_name=camera_name,
+                        metadata={
+                            'timestamp': timestamp,
+                            'telegram_success': False,
+                            'error': str(e)
+                        }
+                    )
+                    logger.info(f"✅ Failed fall detection stored in database: {result}")
+                except Exception as db_error:
+                    logger.error(f"❌ Failed to store failed detection in database: {db_error}")
     
     def process_camera_stream(self, camera_config):
         """Process a single camera stream with NVIDIA CUDA acceleration"""
@@ -315,7 +334,7 @@ class FallDetectionSystem:
                     # Check cooldown period
                     if current_time - last_notification_time > self.config['detection']['notification_cooldown']:
                         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        self.send_telegram_notification(camera_name, frame, timestamp)
+                        self.send_fall_detection_notification(camera_name, frame, timestamp)
                         last_notification_time = current_time
                 
                 # Display frame (optional)
@@ -363,7 +382,7 @@ class FallDetectionSystem:
                     current_time = time.time()
                     if current_time - last_notification_time > self.config['detection']['notification_cooldown']:
                         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        self.send_telegram_notification("Video File", frame, timestamp)
+                        self.send_fall_detection_notification("Video File", frame, timestamp)
                         last_notification_time = current_time
                 
                 if self.config.get('display', False):
